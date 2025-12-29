@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025年安徽考区计算机一级考试模拟系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Microsoft YaHei, sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .header { text-align: center; padding: 30px 20px; background: white; border-radius: 20px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .header h1 { color: #333; font-size: 1.8em; margin-bottom: 10px; }
+        .bank-selector { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .bank-selector-title { font-size: 1.2em; color: #333; margin-bottom: 15px; font-weight: bold; }
+        .bank-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+        .bank-option { padding: 12px; border: 3px solid #e9ecef; border-radius: 12px; cursor: pointer; text-align: center; transition: all 0.3s; }
+        .bank-option:hover { border-color: #667eea; background: #f0f3ff; }
+        .bank-option.selected { border-color: #667eea; background: #e0e7ff; }
+        .bank-option-name { font-size: 1em; font-weight: bold; color: #333; margin-bottom: 4px; }
+        .bank-option-count { font-size: 0.85em; color: #667eea; }
+        .mode-selection { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .mode-card { background: white; border-radius: 20px; padding: 25px; cursor: pointer; transition: all 0.3s; box-shadow: 0 10px 40px rgba(0,0,0,0.15); text-align: center; }
+        .mode-card:hover { transform: translateY(-8px); box-shadow: 0 15px 50px rgba(0,0,0,0.25); }
+        .mode-card.practice { border-top: 5px solid #667eea; }
+        .mode-card.mistake { border-top: 5px solid #f59e0b; }
+        .mode-card.exam { border-top: 5px solid #ef4444; }
+        .mode-card.disabled { opacity: 0.5; cursor: not-allowed; }
+        .mode-icon { font-size: 3em; margin-bottom: 10px; }
+        .mode-title { font-size: 1.3em; font-weight: bold; color: #333; margin-bottom: 8px; }
+        .mode-desc { color: #666; font-size: 0.9em; margin-bottom: 10px; }
+        .mode-tag { display: inline-block; padding: 5px 12px; border-radius: 15px; font-size: 0.8em; font-weight: bold; }
+        .mode-card.practice .mode-tag { background: #e0e7ff; color: #667eea; }
+        .mode-card.mistake .mode-tag { background: #fef3c7; color: #f59e0b; }
+        .mode-card.exam .mode-tag { background: #fee2e2; color: #ef4444; }
+        .mode-count { font-size: 1em; font-weight: bold; margin-top: 8px; }
+        .mode-card.practice .mode-count { color: #667eea; }
+        .mode-card.mistake .mode-count { color: #f59e0b; }
+        .mode-card.exam .mode-count { color: #ef4444; }
+        .timer-container { position: fixed; top: 20px; right: 20px; background: white; padding: 12px 20px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 1000; display: none; }
+        .timer-container.active { display: flex; align-items: center; gap: 10px; }
+        .timer-display { font-size: 1.8em; font-weight: bold; color: #667eea; }
+        .timer-container.exam-mode .timer-display { color: #ef4444; }
+        .timer-container.warning .timer-display { color: #ef4444; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .exit-btn { position: fixed; top: 20px; left: 20px; background: white; border: none; padding: 10px 18px; border-radius: 12px; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.15); display: none; z-index: 1000; font-size: 1em; color: #666; }
+        .exit-btn.active { display: flex; align-items: center; gap: 8px; }
+        .settings-panel { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .settings-title { font-size: 1.2em; color: #333; margin-bottom: 15px; font-weight: bold; }
+        .settings-option { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .settings-option:last-child { border-bottom: none; }
+        .settings-label { color: #333; }
+        .settings-input { padding: 8px 12px; border: 2px solid #e9ecef; border-radius: 8px; width: 80px; text-align: center; }
+        .settings-input:focus { outline: none; border-color: #667eea; }
+        .toggle-switch { position: relative; width: 50px; height: 26px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.4s; border-radius: 26px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: 0.4s; border-radius: 50%; }
+        .toggle-switch input:checked + .toggle-slider { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(24px); }
+        .content-card { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); margin-bottom: 20px; }
+        .question-number { color: #667eea; font-size: 1.1em; margin-bottom: 12px; }
+        .question-text { font-size: 1.2em; color: #333; margin-bottom: 20px; line-height: 1.5; }
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn { padding: 15px 20px; background: #f8f9fa; border: 3px solid #e9ecef; border-radius: 12px; font-size: 1em; cursor: pointer; transition: all 0.3s; text-align: left; }
+        .option-btn:hover:not(.disabled) { border-color: #667eea; background: #f0f3ff; transform: translateX(8px); }
+        .option-btn.selected { border-color: #667eea; background: #f0f3ff; }
+        .option-btn.correct { border-color: #28a745; background: #d4edda; }
+        .option-btn.wrong { border-color: #dc3545; background: #f8d7da; }
+        .option-btn.disabled { cursor: not-allowed; opacity: 0.7; }
+        .feedback-container { margin-top: 20px; padding: 15px; border-radius: 12px; display: none; }
+        .feedback-container.correct { background: #d4edda; border: 2px solid #28a745; display: block; }
+        .feedback-container.wrong { background: #f8d7da; border: 2px solid #dc3545; display: block; }
+        .feedback-title { font-size: 1.2em; font-weight: bold; margin-bottom: 8px; }
+        .feedback-container.correct .feedback-title { color: #28a745; }
+        .feedback-container.wrong .feedback-title { color: #dc3545; }
+        .explanation { color: #333; font-size: 1em; line-height: 1.5; }
+        .buttons-container { display: flex; gap: 12px; margin-top: 20px; }
+        .action-btn { flex: 1; padding: 15px; border: none; border-radius: 12px; font-size: 1em; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .action-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(0,0,0,0.3); }
+        .progress-container { margin-bottom: 15px; }
+        .progress-bar { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 4px; transition: width 0.5s; }
+        .progress-text { text-align: center; margin-top: 8px; color: #666; font-size: 0.9em; }
+        .mistake-practice-notice { background: #fef3c7; padding: 12px 15px; border-radius: 10px; margin-bottom: 15px; display: flex; align-items: center; gap: 12px; }
+        .mistake-practice-notice-icon { font-size: 1.8em; }
+        .mistake-practice-notice-title { font-weight: bold; color: #92400e; margin-bottom: 3px; }
+        .mistake-practice-notice-text { color: #b45309; font-size: 0.9em; }
+        .exam-result-container { display: none; text-align: center; padding: 30px 20px; }
+        .exam-result-container.active { display: block; }
+        .exam-score { font-size: 4em; font-weight: bold; margin-bottom: 15px; }
+        .exam-score.pass { color: #10b981; }
+        .exam-score.fail { color: #ef4444; }
+        .exam-result-title { font-size: 1.8em; margin-bottom: 8px; }
+        .exam-result-title.pass { color: #10b981; }
+        .exam-result-title.fail { color: #ef4444; }
+        .exam-result-subtitle { color: #666; margin-bottom: 25px; }
+        .exam-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 25px; }
+        .exam-stat-item { background: #f8f9fa; padding: 15px; border-radius: 12px; }
+        .exam-stat-value { font-size: 1.8em; font-weight: bold; color: #667eea; }
+        .exam-stat-label { color: #666; margin-top: 5px; font-size: 0.85em; }
+        .empty-state { text-align: center; padding: 40px 15px; color: #666; }
+        .empty-state-icon { font-size: 3em; margin-bottom: 15px; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 1100px) {
+            .bank-options { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 700px) {
+            .bank-options { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 500px) {
+            .bank-options { grid-template-columns: 1fr; }
+            .mode-selection { grid-template-columns: 1fr; }
+        }
+        
+        /* 隐藏部署系统添加的页脚 */
+        body::after {
+            content: "" !important;
+            display: none !important;
+        }
+        
+        footer, .footer, .site-footer, [class*="footer"], [id*="footer"] {
+            display: none !important;
+            visibility: hidden !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>2025年安徽考区计算机一级考试</h1>
+            <p id="headerDesc">选择题库和模式开始练习，祝你考试顺利！</p>
+        </div>
+
+        <button class="exit-btn" id="exitBtn" onclick="exitToHome()"><span>🏠</span><span>返回首页</span></button>
+
+        <div class="timer-container" id="timerContainer"><span class="timer-icon">⏱️</span><span class="timer-display" id="timerDisplay">15:00</span></div>
+
+        <div class="bank-selector" id="bankSelector">
+            <div class="bank-selector-title">📚 选择题库</div>
+            <div class="bank-options">
+                <div class="bank-option selected" id="bank1" onclick="selectBank(1)">
+                    <div class="bank-option-name">第一套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+                <div class="bank-option" id="bank2" onclick="selectBank(2)">
+                    <div class="bank-option-name">第二套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+                <div class="bank-option" id="bank3" onclick="selectBank(3)">
+                    <div class="bank-option-name">第三套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+                <div class="bank-option" id="bank4" onclick="selectBank(4)">
+                    <div class="bank-option-name">第四套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+                <div class="bank-option" id="bank5" onclick="selectBank(5)">
+                    <div class="bank-option-name">第五套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+                <div class="bank-option" id="bank6" onclick="selectBank(6)">
+                    <div class="bank-option-name">第六套</div>
+                    <div class="bank-option-count">20题</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mode-selection" id="modeSelection">
+            <div class="mode-card practice" onclick="startPractice()">
+                <div class="mode-icon">📝</div><div class="mode-title">自由练习</div>
+                <div class="mode-desc">随机抽题，即时反馈<br>适合日常练习</div>
+                <div class="mode-tag">自选题量</div>
+                <div class="mode-count" id="practiceCount">题库：20题</div>
+            </div>
+            <div class="mode-card mistake" id="mistakeCard" onclick="startMistakePractice()">
+                <div class="mode-icon">📚</div><div class="mode-title">错题消灭</div>
+                <div class="mode-desc">针对历史错题强化练习<br>做对自动移除</div>
+                <div class="mode-tag">消灭错题</div>
+                <div class="mode-count" id="mistakeCount">错题本：0题</div>
+            </div>
+            <div class="mode-card exam" onclick="startExam()">
+                <div class="mode-icon">📋</div><div class="mode-title">模拟考试</div>
+                <div class="mode-desc">全真模拟考试环境<br>限时15分钟，20道题目</div>
+                <div class="mode-tag">限时15分钟</div>
+                <div class="mode-count">20题 · 合格线12题</div>
+            </div>
+        </div>
+
+        <div class="settings-panel" id="settingsPanel">
+            <div class="settings-title">⚙️ 出题设置</div>
+            <div class="settings-option"><span class="settings-label">每次出题数量</span><input type="number" class="settings-input" id="questionCount" value="10" min="1" max="100"></div>
+            <div class="settings-option"><span class="settings-label">显示答案解析</span><label class="toggle-switch"><input type="checkbox" id="showExplanation" checked><span class="toggle-slider"></span></label></div>
+            <div class="settings-option"><span class="settings-label">自动记录错题</span><label class="toggle-switch"><input type="checkbox" id="autoRecord" checked><span class="toggle-slider"></span></label></div>
+            <div class="settings-option"><span class="settings-label">选择后自动提交</span><label class="toggle-switch"><input type="checkbox" id="autoSubmit" checked><span class="toggle-slider"></span></label></div>
+            <div class="settings-option"><span class="settings-label">答对自动下一题</span><label class="toggle-switch"><input type="checkbox" id="autoNext" checked><span class="toggle-slider"></span></label></div>
+        </div>
+
+        <div class="content-card" id="quizContainer" style="display:none;">
+            <div class="mistake-practice-notice" id="mistakeNotice" style="display:none;">
+                <div class="mistake-practice-notice-icon">📚</div>
+                <div class="mistake-practice-notice-content">
+                    <div class="mistake-practice-notice-title">错题消灭模式</div>
+                    <div class="mistake-practice-notice-text">做对自动从错题本移除，助你彻底掌握薄弱知识点！</div>
+                </div>
+            </div>
+            <div class="progress-container"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText">进度：0%</div></div>
+            <div class="question-number" id="questionNumber">第 1 题</div>
+            <div class="question-text" id="questionText">题目加载中...</div>
+            <div class="options-container" id="optionsContainer"></div>
+            <div class="feedback-container" id="feedbackContainer"><div class="feedback-title" id="feedbackTitle"></div><div class="explanation" id="explanation"></div></div>
+            <div class="buttons-container">
+                <button class="action-btn btn-primary" id="submitBtn" onclick="submitAnswer()">提交答案</button>
+                <button class="action-btn btn-secondary" id="nextBtn" onclick="nextQuestion()" style="display:none;">下一题</button>
+                <button class="action-btn btn-success" id="restartBtn" onclick="restartQuiz()" style="display:none;">重新开始</button>
+            </div>
+        </div>
+
+        <div class="content-card exam-result-container" id="examResult">
+            <div class="exam-score" id="examScore">15/20</div>
+            <div class="exam-result-title" id="examResultTitle">考试合格</div>
+            <div class="exam-result-subtitle" id="examResultSubtitle">恭喜你通过模拟考试！</div>
+            <div class="exam-stats">
+                <div class="exam-stat-item"><div class="exam-stat-value" id="examCorrect">15</div><div class="exam-stat-label">正确题数</div></div>
+                <div class="exam-stat-item"><div class="exam-stat-value" id="examWrong">5</div><div class="exam-stat-label">错误题数</div></div>
+                <div class="exam-stat-item"><div class="exam-stat-value" id="examTime">12:30</div><div class="exam-stat-label">用时</div></div>
+            </div>
+            <div class="buttons-container">
+                <button class="action-btn btn-primary" onclick="startExam()">再考一次</button>
+                <button class="action-btn btn-secondary" onclick="exitToHome()">返回首页</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 题库1（第一套题库）
+        var questionBank1 = [
+            {question:"对计算机病毒的描述，正确的是____",options:["A、具有破坏性的程序","B、计算机硬件故障","C、系统漏洞","D、黑客的非法破坏"],answer:0,explanation:"计算机病毒是编制者插入的破坏计算机功能/数据的代码，是具有破坏性的程序"},
+            {question:"以下网络传输介质中传输速率最高的是____",options:["A、双绞线","B、同轴电缆","C、光纤","D、电话线"],answer:2,explanation:"光纤利用光信号传输，速率远高于双绞线、同轴电缆和电话线，且抗干扰能力最强"},
+            {question:"计算机网络中的服务器是指____",options:["A、64位总线的高档微机","B、具有通信功能的微机","C、为网络提供资源，并对这些资源进行管理的计算机","D、具有大容量硬盘的计算机"],answer:2,explanation:"服务器的核心是为网络提供资源并管理资源"},
+            {question:"在Excel中，工作表的D5单元格中存在公式：=B5+C5，若在工作表第2行插入一新行后，原单元格中的公式内容为____",options:["A、=B5+C5","B、=B6+C6","C、出错","D、空白"],answer:1,explanation:"Excel中插入行后，公式的相对引用会自动调整"},
+            {question:"在PowerPoint演示文稿的切换选项卡中，正确的描述是____",options:["A、可以设置幻灯片切换时的视觉效果和听觉效果","B、只能设置幻灯片切换时的听觉效果","C、只能设置幻灯片切换时的视觉效果","D、只能设置幻灯片切换时的定时效果"],answer:0,explanation:"PowerPoint切换选项卡可设置切换的视觉动画、听觉音效，也能设置定时"},
+            {question:"在Excel中，若希望在单元格内输入字符串0201909，下述选项中输入方式正确的是____",options:["A、0201909","B、=0201909","C、'0201909","D、\"0201909"],answer:2,explanation:"Excel中加英文单引号可将数字串强制转为文本，保留开头的0"},
+            {question:"使用Word中的矩形或椭圆绘图工具按钮绘制正方形或圆形时，应按____键的同时拖拽鼠标",options:["A、Tab","B、Alt","C、Shift","D、Ctrl"],answer:2,explanation:"Word中按住Shift键拖拽，可将矩形约束为正方形、椭圆约束为圆形"},
+            {question:"在Word文档中，每一个段落都有一个段落标记，段落标记的位置在____",options:["A、段首","B、段尾","C、段中","D、每行末尾"],answer:1,explanation:"Word段落标记由Enter键生成，位于段尾，用于标识段落结束"},
+            {question:"操作系统通过____对程序和数据进行管理",options:["A、文件管理","B、设备管理","C、处理器管理","D、存储管理"],answer:0,explanation:"操作系统的文件管理负责组织、存储、管理程序和数据文件"},
+            {question:"在Internet的域名中，代表计算机所在国家或地区的符号.cn是指____",options:["A、中国","B、日本","C、韩国","D、泰国"],answer:0,explanation:".cn是中国的国家代码顶级域名"},
+            {question:"体现我国政府对计算机软件知识产权进行保护的第一部政策法规是____",options:["A、计算机软件保护条例","B、中华人民共和国技术合同法","C、计算机软件著作权登记","D、中华人民共和国著作权法"],answer:0,explanation:"计算机软件保护条例是我国首部专门针对计算机软件知识产权保护的行政法规"},
+            {question:"某程序段中有一判断条件P，当P为真时执行A模块，否则执行B模块。该程序片段是结构化程序设计三种基本结构中的____",options:["A、连续结构","B、选择结构","C、循环结构","D、顺序结构"],answer:1,explanation:"结构化程序设计的三种基本结构为顺序、选择、循环，选择结构是根据条件判断执行不同分支"},
+            {question:"区块链的密码技术有数字签名算法和____",options:["A、签名算法","B、验证算法","C、共识算法","D、哈希算法"],answer:3,explanation:"区块链核心密码技术包含数字签名算法和哈希算法"},
+            {question:"智能健康手环的应用开发，体现了____的数据采集技术的应用",options:["A、统计报表","B、网络爬虫","C、API接口","D、传感器"],answer:3,explanation:"智能健康手环通过心率传感器、加速度传感器等硬件采集生理/运动数据"},
+            {question:"____是指用计算机来模拟人类的智能",options:["A、数据处理","B、自动控制","C、人工智能","D、计算机辅助系统"],answer:2,explanation:"人工智能（AI）的定义是利用计算机模拟、延伸和扩展人类智能"},
+            {question:"云计算提供的服务不包括____即服务",options:["A、基础设施","B、平台","C、软件","D、所见"],answer:3,explanation:"云计算的三大核心服务模式为IaaS、PaaS、SaaS，不存在所见即服务的分类"},
+            {question:"下列关于大数据的描述，错误的是____",options:["A、数据量巨大","B、数据类型多样","C、数据之间有相关性","D、大数据元年是2019年"],answer:3,explanation:"大数据的元年被普遍认定为2013年，并非2019年"},
+            {question:"计算机的设备驱动程序是属于____",options:["A、应用软件","B、图像软件","C、系统软件","D、工具软件"],answer:2,explanation:"系统软件包括操作系统、设备驱动程序、编译程序等，设备驱动程序属于系统软件"},
+            {question:"计算机硬件系统中最核心的部件是____",options:["A、中央处理器","B、外存储器","C、输入输出设备","D、优盘"],answer:0,explanation:"中央处理器（CPU）是计算机的运算和控制核心，是硬件系统的核心"},
+            {question:"计算机之所以能自动连续运算，是由于采用了____工作原理",options:["A、布尔逻辑","B、存储程序","C、数字电路","D、集成电路"],answer:1,explanation:"冯·诺依曼体系的核心是存储程序原理，将程序和数据预先存储在内存中执行"}
+        ];
+
+        // 题库2（第二套题库）
+        var questionBank2 = [
+            {question:"以下描述中，网络安全防范措施不恰当的是____",options:["A、不随便打开未知的邮件","B、计算机不连接网络","C、及时升级杀毒软件的病毒库","D、及时堵住操作系统的安全漏洞（打补丁）"],answer:1,explanation:"断网虽能避免网络安全威胁，但不符合计算机实际使用需求，并非恰当的防范措施"},
+            {question:"下列对光纤的描述中，正确的是____",options:["A、光纤易受干扰，保密性差","B、在几种传输介质中，光纤的传输距离较短","C、光纤分单模和多模两种","D、在几种传输介质中，光纤的传输速度最慢"],answer:2,explanation:"光纤按传输模式可分为单模光纤和多模光纤，是其核心分类特征"},
+            {question:"一台计算机接入局域网后，下列描述错误的是____",options:["A、可以获取网络中的其它计算机已授权的共享资源","B、可以共享网络打印机","C、不能限制其它计算机对其共享访问","D、可以为其它计算机提供共享资源"],answer:2,explanation:"在局域网中，用户可通过设置共享权限限制其他计算机对自身共享资源的访问"},
+            {question:"在PowerPoint中，如果希望在演示过程中终止幻灯片的放映，随时可按____键",options:["A、Delete","B、Ctrl+E","C、Shift+E","D、Esc"],answer:3,explanation:"Esc键是PowerPoint中终止幻灯片放映的通用快捷键"},
+            {question:"在Excel中，若在Book1的工作表Sheet2的C1单元格内输入公式，需要引用Book2的工作表Sheet1中A2单元格的数据，那么正确的引用格式为____",options:["A、Sheet1!A2","B、Book2!Sheet1(A2)","C、BookSheet1A2","D、[Book2]sheet1!A2"],answer:3,explanation:"Excel中跨工作簿引用的规范格式为 [工作簿名]工作表名!单元格地址"},
+            {question:"在Excel中，关于选定单元格区域的说法，错误的是____",options:["A、鼠标选定指定区域左上角单元格，拖动鼠标到该区域右下角单元格","B、在名称框中输入单元格区域的名称或地址并按回车键","C、选定区域左上角单元格，再按Shift键、单击该区域右下角单元格","D、单击要选定区域的左上角单元格，再单击该区域的右下角单元格"],answer:3,explanation:"仅依次单击左上角和右下角单元格无法选中整个区域"},
+            {question:"在Word中，将文字转换为表格时，不同单元格的内容需放入同一行时，文字间____",options:["A、必须用逗号分隔开","B、必须用空格分隔开","C、必须用制表符分隔开","D、可以用以上任意一种符号或其他符号分隔开"],answer:3,explanation:"Word文字转表格时，可自定义分隔符，逗号、空格、制表符等均可"},
+            {question:"在编辑Word文档时，如果输入的新字符总是覆盖文档中插入点处的字符，原因是____",options:["A、当前文档正处于改写的编辑方式","B、当前文档正处于插入的编辑方式","C、文档中没有字符被选择","D、文档中有相同的字符"],answer:0,explanation:"Word有插入和改写两种编辑模式，改写模式下输入新字符会覆盖插入点原有字符"},
+            {question:"计算机操作系统是____",options:["A、计算机中使用最广的应用软件","B、计算机系统软件的核心","C、微机的专用软件","D、只能安装在微机上的软件"],answer:1,explanation:"操作系统是系统软件的核心，负责管理计算机硬件和软件资源"},
+            {question:"浏览器收藏夹的作用是____",options:["A、保存感兴趣的页面地址","B、保存感兴趣的页面的内容","C、保存感兴趣的文件内容","D、保存感兴趣的文件名"],answer:0,explanation:"浏览器收藏夹仅保存网页的URL（网址/页面地址）"},
+            {question:"关于微博，以下说法错误的是____",options:["A、微博由于是微博客，影响就小，所以可以随意发表言论","B、微博内容有字数限定","C、微博宣传的影响力基于用户现有的被关注的数量","D、微博信息共享便捷快速"],answer:0,explanation:"微博虽为微博客形式，但仍需遵守网络言论规范，不可随意发表言论"},
+            {question:"为解决某一特定的问题而设计的指令序列称为____",options:["A、文档","B、语言","C、系统","D、程序"],answer:3,explanation:"程序的定义是为解决特定问题而编排的指令序列"},
+            {question:"区块链缘起于____的出现",options:["A、中本聪","B、智能合约","C、比特币","D、以太币"],answer:2,explanation:"区块链技术最早伴随比特币诞生，是比特币的底层技术"},
+            {question:"物联网作为新一代信息技术的高度集成和综合运用，将对新一轮产业变革和经济社会绿色、智能和____发展起到重要作用",options:["A、未来","B、飞跃","C、可持续","D、低碳"],answer:2,explanation:"物联网的核心价值之一是推动经济社会可持续发展"},
+            {question:"计算机的算法能够像人一样，从数据中找到信息，从而学习一些规律，这称为____",options:["A、数据处理","B、自动控制","C、计算机辅助系统","D、机器学习"],answer:3,explanation:"机器学习的核心是让计算机算法从数据中学习规律、提取信息"},
+            {question:"将计算任务分布在大量计算机构成的资源池上，使各种应用系统能够根据需要获取计算能力、存储空间和各种软件服务的技术是____计算",options:["A、逻辑","B、算术","C、云","D、网络"],answer:2,explanation:"云计算的核心是将计算资源池化并分布式部署，按需为应用提供算力、存储和服务"},
+            {question:"下列选项中，不属于大数据特征的是____",options:["A、数据规模大","B、数据类型多样","C、数据处理速度快","D、数据是关系型的"],answer:3,explanation:"大数据的核心特征为规模大、类型多、处理快、价值高（4V特征）；数据是关系型的这是传统数据库的特征"},
+            {question:"关于软件的概念，描述正确的是____",options:["A、软件就是程序","B、软件就是说明","C、软件就是指令","D、软件是程序、数据及相关文档的集合"],answer:3,explanation:"软件的完整定义是程序、数据和相关文档的集合"},
+            {question:"在计算机系统中，指挥、协调计算机工作的是____",options:["A、显示器","B、CPU","C、内存","D、打印机"],answer:1,explanation:"CPU（中央处理器）是计算机的运算和控制核心，负责指挥、协调整个计算机系统的工作"},
+            {question:"把计算机分巨型机、大型机、中型机、小型机和微型机，本质上是按____划分",options:["A、计算机的体积","B、CPU的集成度","C、计算机总体规模和运算速度","D、计算机的存储容量"],answer:2,explanation:"计算机按规模分类的核心依据是总体规模和运算速度"}
+        ];
+
+        // 题库3（第三套题库）
+        var questionBank3 = [
+            {question:"为了保证系统在受到破坏后能尽可能地恢复，应该采取的做法是____",options:["A、定期做数据备份","B、多安装一些硬盘","C、在机房内安装UPS","D、准备两套系统软件及应用软件"],answer:0,explanation:"定期数据备份是系统损坏后恢复数据和系统的核心手段"},
+            {question:"以下不属于网络传输介质的是____",options:["A、双绞线","B、同轴电缆","C、光纤","D、集线器"],answer:3,explanation:"双绞线、同轴电缆、光纤是传递数据的物理传输介质；集线器是网络连接设备"},
+            {question:"通常把计算机网络定义为____",options:["A、以共享资源为目标的计算机系统，称为计算机网络","B、能按网络协议实现通信的计算机系统，称为计算机网络","C、把分布在不同地点的多台计算机互联起来构成的计算机系统，称为计算机网络","D、把分布在不同地点的多台计算机在物理上实现互联，按照网络协议实现相互间的通信，共享硬件、软件和数据资源为目标的计算机系统"],answer:3,explanation:"计算机网络的完整定义需包含物理互联、网络协议通信、资源共享三个核心要素"},
+            {question:"通过PowerPoint演示文稿设置的超链接对象不允许是____",options:["A、下一张幻灯片","B、一个应用程序","C、其他的演示文稿","D、幻灯片中的某一对象"],answer:3,explanation:"PowerPoint超链接可指向幻灯片、其他演示文稿、应用程序等，但无法直接指向幻灯片内的某一个对象"},
+            {question:"在Excel中可以创建各类图表，其中能够显示随时间或类别而变化的趋势线为____",options:["A、条形图","B、折线图","C、饼图","D、面积图"],answer:1,explanation:"折线图通过线条变化展示数据随时间/类别的趋势"},
+            {question:"在Excel工作表的单元格中，若要将数据500显示为500.00，应将该单元格的数字格式设置为____",options:["A、常规","B、数值","C、百分比","D、特殊"],answer:1,explanation:"数值格式可设置固定小数位数（如两位），能将500显示为500.00"},
+            {question:"Word的文本框可用于将文本置于文档的指定位置，但文本框中不能直接插入____",options:["A、文本内容","B、图片","C、脚注","D、特殊符号"],answer:2,explanation:"Word文本框内可直接插入文本、图片、特殊符号；脚注是添加在文档页面底部的注释"},
+            {question:"在Word文档中，文字下面有红色波浪下划线的表示____",options:["A、已修改过的文档","B、对输入的确认","C、可能的拼写错误","D、可能的语法错误"],answer:2,explanation:"Word中红色波浪线代表检测到可能的拼写错误，绿色波浪线表示可能的语法错误"},
+            {question:"以下使用计算机的不良习惯是____",options:["A、将用户文件建立在所用系统软件的子目录内","B、对重要的数据常作备份","C、关机前退出所有应用程序","D、使用标准的文件扩展名"],answer:0,explanation:"将用户文件放在系统软件子目录，易因系统重装、更新丢失文件，是不良习惯"},
+            {question:"当我们收发电子邮件时，由于____原因，可能会导致邮件无法发出",options:["A、接收方计算机关闭","B、邮件正文是Word文档","C、发送方的邮件服务器关闭或出现故障","D、接收方计算机与邮件服务器不在一个子网"],answer:2,explanation:"邮件发送依赖发送方邮件服务器中转，若该服务器故障/关闭，邮件无法发出"},
+            {question:"下面违反法律、道德规范的行为是____",options:["A、给不认识的人发电子邮件","B、利用微信朋友圈发布合法广告","C、利用微信朋友圈转发未经核实的攻击他人的文章","D、利用微信朋友圈发表对某件事情的合法看法"],answer:2,explanation:"转发未经核实的攻击他人文章，涉嫌诽谤、侵犯他人名誉权，既违反道德也可能触犯法律"},
+            {question:"程序是____",options:["A、解决某个问题的计算机语言的有限指令的有序集合","B、解决某个问题的文档资料","C、计算机语言","D、计算机的基本操作"],answer:0,explanation:"程序的核心定义是为解决特定问题，用计算机语言编写的有限指令有序集合"},
+            {question:"P2P网络节点的同步传输指的是以____为单元的同步传输",options:["A、区块链","B、区块头","C、区块体","D、区块"],answer:3,explanation:"P2P网络中区块链的同步传输以区块为基本单元"},
+            {question:"物联网的体系结构主要由____层、网络层和应用层共3个层次组成",options:["A、感知","B、设备","C、软件","D、系统"],answer:0,explanation:"物联网的标准三层体系结构为感知层（采集数据）、网络层（传输数据）、应用层（处理/应用数据）"},
+            {question:"AI（人工智能）的英文全称是____",options:["A、Automatic Intelligence","B、Artificial Intelligence","C、Automatic Information","D、Artificial Information"],answer:1,explanation:"AI是Artificial Intelligence的缩写"},
+            {question:"云计算是对____技术的发展与运用",options:["A、并行计算","B、网络存储","C、分布式计算","D、以上三个选择都是"],answer:3,explanation:"云计算融合了并行计算、网络存储、分布式计算的技术特征"},
+            {question:"大数据的利用过程是____",options:["A、采集—挖掘—清洗—统计","B、采集—统计—清洗—挖掘","C、采集—清洗—挖掘—统计","D、采集—清洗—统计—挖掘"],answer:3,explanation:"大数据利用的正确流程为：采集→清洗→统计→挖掘"},
+            {question:"下列系统软件与应用软件的安装与运行说法中，正确的是____",options:["A、首先安装哪一个无所谓","B、两者同时安装","C、必须先安装应用软件，后安装并运行系统软件","D、必须先安装系统软件，后安装应用软件"],answer:3,explanation:"系统软件是计算机运行的基础环境，应用软件需依赖系统软件，因此必须先安装系统软件"},
+            {question:"家用电脑关机后____中所存储的数据丢失",options:["A、ROM","B、RAM","C、光盘","D、硬盘"],answer:1,explanation:"RAM（随机存取存储器）是易失性存储器，断电后数据立即丢失"},
+            {question:"华为手机中使用的麒麟9000S处理器主要应用____技术制造",options:["A、电子管","B、晶体管","C、集成电路","D、超大规模集成电路（VLSI）"],answer:3,explanation:"麒麟9000S属于超大规模集成电路（VLSI）产品"}
+        ];
+
+        // 题库4（第四套题库）
+        var questionBank4 = [
+            {question:"以下设置密码的方式中，____更加安全",options:["A、使用自己的生日作为密码","B、密码全部由英文小写字母组成","C、密码全部由数字组成","D、密码由数字、字母、标点符号和特殊字符组合构成"],answer:3,explanation:"密码的安全程度取决于复杂度，组合数字、字母、标点和特殊字符的密码破解难度远高于单一类型"},
+            {question:"网络双绞线的接口通常是____",options:["A、RJ-45","B、RJ-11","C、RJ-32","D、RJ-54"],answer:0,explanation:"RJ-45是以太网双绞线的标准接口；RJ-11是电话线的接口"},
+            {question:"计算机网络中，可以共享的资源是____",options:["A、硬件、软件和数据","B、软件和数据","C、硬件和数据","D、硬件和程序"],answer:0,explanation:"计算机网络的资源共享包含硬件、软件和数据三类核心资源"},
+            {question:"在PowerPoint演示文稿放映时，用户可以利用指针在幻灯片上写字或画，这些内容____",options:["A、会自动保留在演示文稿中","B、放映结束时可以选择保留在演示文稿中","C、不可以选择墨迹颜色","D、不可以擦除墨迹"],answer:1,explanation:"PowerPoint放映时的墨迹标注，在放映结束后会弹出选项让用户选择是否保留"},
+            {question:"在Excel中，若要使标题文字位于多列单元格中央，可以使用____",options:["A、居中","B、合并后居中","C、分散对齐","D、填充"],answer:1,explanation:"合并后居中会将多列单元格合并为一个，并让文字在合并后的单元格中央显示"},
+            {question:"在Excel工作表中，____是混合地址引用",options:["A、C7","B、$B$3","C、F$8","D、A1"],answer:2,explanation:"混合地址引用指行或列其中一方加绝对引用符号，另一方为相对引用。F8中列F是相对引用、行8是绝对引用"},
+            {question:"在Word中，若想用格式刷进行某一格式的一次复制多次应用，可以____",options:["A、左键双击格式刷","B、右键双击格式刷","C、左键单击格式刷","D、右键单击格式刷"],answer:0,explanation:"左键双击格式刷可锁定格式刷功能，实现多次格式复制应用"},
+            {question:"在Word中，下列关于查找、替换功能的叙述，正确的是____",options:["A、不可以指定查找文字的格式，但可以指定替换文字的格式","B、不可以指定查找文字的格式，也不可以指定替换文字的格式","C、可以指定查找文字的格式，但不可以指定替换文字的格式","D、可以指定查找文字的格式，也可以指定替换文字的格式"],answer:3,explanation:"Word的查找和替换功能都支持设置格式"},
+            {question:"Windows中查找文件时，如果在搜索框中输入*.docx，表明要查找的是____",options:["A、文件名为.docx的文件","B、文件名中有一个*的docx文件","C、所有扩展名为docx的文件","D、文件名长度为一个字符的docx文件"],answer:2,explanation:"Windows搜索中*是通配符，代表任意字符，*.docx表示所有扩展名为docx的文件"},
+            {question:"下面对电子邮件的描述中，正确的是____",options:["A、一封邮件只能发给一个人","B、不能给自己发送邮件","C、一封邮件能发给多个人","D、不能将邮件转发给他人"],answer:2,explanation:"电子邮件支持抄送、密送功能，可同时发送给多个收件人"},
+            {question:"未经授权通过计算机网络获取某公司的经济情报是一种____",options:["A、不道德但也不违法的行为","B、违法的行为","C、正当的竞争行为","D、网络社会中的正常行为"],answer:1,explanation:"未经授权获取企业经济情报，侵犯了企业商业秘密，违反相关法律"},
+            {question:"输入x的值为10，输入y的值为20，求z=x+y，输出z的值，解决这个问题采用结构化程序设计三种基本控制结构中____",options:["A、顺序结构","B、网状结构","C、选择结构","D、循环结构"],answer:0,explanation:"该问题按输入→计算→输出的先后顺序执行，属于顺序结构"},
+            {question:"区块链的本质是一个____",options:["A、挖矿机器","B、分布式账本","C、游戏机","D、货币"],answer:1,explanation:"区块链的核心是去中心化的分布式账本技术，用于不可篡改地记录数据"},
+            {question:"机器人中的皮肤采用的是____",options:["A、气体传感器","B、味觉传感器","C、光电传感器","D、温度传感器"],answer:3,explanation:"机器人的皮肤主要用于感知温度、压力等环境信息，温度传感器能模拟皮肤的温度感知功能"},
+            {question:"人工智能应用研究的两个最重要最广泛领域是____",options:["A、机器学习与智能控制","B、机器学习与自然语言理解","C、专家系统与机器学习","D、专家系统与自动规划"],answer:2,explanation:"专家系统是早期人工智能的核心应用，机器学习是现代人工智能的技术基础"},
+            {question:"不属于云计算典型应用的是____",options:["A、云存储","B、科学计算","C、云安全","D、云办公"],answer:1,explanation:"科学计算属于高性能计算的应用范畴，并非云计算的典型落地场景"},
+            {question:"智慧城市的智慧之源是____",options:["A、数字城市","B、物联网","C、大数据","D、云计算"],answer:2,explanation:"智慧城市通过对大数据的采集、分析与挖掘，实现城市智能化管理与服务"},
+            {question:"对计算机软件正确的认识应该是____",options:["A、计算机软件不需要维护","B、计算机软件只要能复制就不必购买","C、受法律保护的计算机软件不能随便复制","D、计算机软件不必备份"],answer:2,explanation:"计算机软件受《著作权法》保护，未经授权复制属于侵权行为"},
+            {question:"一般情况下，外存储器中存储的信息，在断电后____",options:["A、局部丢失","B、大部分丢失","C、全部丢失","D、不会丢失"],answer:3,explanation:"外存储器（硬盘、U盘、光盘等）属于非易失性存储，断电后数据不会丢失"},
+            {question:"微型计算机的主机由CPU和____构成",options:["A、键盘","B、硬盘","C、内存","D、硬盘和显示器"],answer:2,explanation:"微型计算机的主机核心组成是CPU和内存储器（内存）"}
+        ];
+
+        // 题库6（第六套题库）
+        var questionBank6 = [
+            {question:"为了保证系统在受到破坏后能尽可能地恢复，应该采取的做法是____",options:["A、定期做数据备份","B、多安装一些硬盘","C、在机房内安装UPS","D、准备两套系统软件及应用软件"],answer:0,explanation:"定期数据备份是系统损坏后恢复数据的核心手段；多装硬盘仅扩展存储，UPS保障供电，备两套软件无法解决数据丢失问题。"},
+            {question:"在局域网中，对于同一台电脑，每次启动时，通过自动分配的IP地址是____。",options:["A、固定的","B、随机的","C、和其它电脑相同的","D、网卡设好的"],answer:1,explanation:"局域网中DHCP协议自动分配的是动态IP，每次启动可能随机分配；固定IP需手动设置，同一局域网内IP不可重复，网卡不具备分配IP的功能。"},
+            {question:"通常把计算机网络定义为____。",options:["A、以共享资源为目标的计算机系统，称为计算机网络","B、能按网络协议实现通信的计算机系统，称为计算机网络","C、把分布在不同地点的多台计算机互联起来构成的计算机系统，称为计算机网络","D、把分布在不同地点的多台计算机在物理上实现互联，按照网络协议实现相互间的通信，共享硬件、软件和数据资源为目标的计算机系统"],answer:3,explanation:"计算机网络的完整定义需包含物理互联、网络协议通信、资源共享三个核心要素，A、B、C仅提及单一要素，表述不完整。"},
+            {question:"在PowerPoint中，下列有关幻灯片中动画的表述正确的是____。",options:["A、动画设置有进入动画、退出动画","B、动画只有强调动画","C、动画中不能播放自己建立的符合系统要求的声音文件","D、幻灯片内动画的顺序是不可改变的"],answer:0,explanation:"PowerPoint动画包含进入、退出、强调等类型，可插入符合要求的声音文件，且能在动画窗格中调整动画顺序，B、C、D均不符合实际操作逻辑。"},
+            {question:"在Excel中，工作表的D5单元格中存在公式：=B5+C5，若在工作表第2行插入一新行后，原单元格中的公式内容为____。",options:["A、=B5+C5","B、=B6+C6","C、出错","D、空白"],answer:1,explanation:"Excel中相对引用的单元格，在插入行后行号会自动调整，原B5、C5会变为B6、C6，公式不会出错或变为空白。"},
+            {question:"在Excel工作表的单元格中，若要将数据500显示为500.00，应将该单元格的数字格式设置为____。",options:["A、常规","B、数值","C、百分比","D、特殊"],answer:1,explanation:"数值格式可设置固定小数位数（如两位），能将500显示为500.00；常规格式不保留固定小数位，百分比格式会转为百分数，特殊格式用于邮政编码等场景。"},
+            {question:"在Word中，将文字转换为表格时，不同单元格的内容需放入同一行时，文字间____。",options:["A、必须用逗号分隔开","B、必须用空格分隔开","C、必须用制表符分隔开","D、可以用以上任意一种符号或其他符号分隔开"],answer:3,explanation:"Word文字转表格时，可选择逗号、空格、制表符或自定义符号作为分隔符，并非限定某一种符号。"},
+            {question:"在Word文字中，如果想打印文档的1、3、5三页内容，需要在\"打印\"对话框\"页码范围\"栏输入____。",options:["A、1;3;5","B、1、3、5","C、135","D、1,3,5"],answer:3,explanation:"Word打印的页码范围中，不连续页码需用英文逗号分隔，分号、中文顿号、直接连写均无法被系统识别。"},
+            {question:"计算机操作系统是____。",options:["A、计算机中使用最广的应用软件","B、计算机系统软件的核心","C、微机的专用软件","D、只能安装在微机上的软件"],answer:1,explanation:"操作系统是管理计算机硬件和软件资源的系统软件核心，并非应用软件；它可安装在服务器、大型机等设备上，并非微机专用。"},
+            {question:"下面对电子邮件的描述中，正确的是____。",options:["A、一封邮件只能发给一个人","B、不能给自己发送邮件","C、一封邮件能发给多个人","D、不能将邮件转发给他人"],answer:2,explanation:"电子邮件支持抄送、密送功能，可同时发送给多个收件人；也能给自己发邮件、将邮件转发给他人，A、B、D的描述均错误。"},
+            {question:"多媒体计算机是指____",options:["A、能处理声音的计算机","B、能处理图像的计算机","C、能进行通信处理的计算机","D、能进行文本、声音、图像等多媒体处理的计算机"],answer:3,explanation:"多媒体计算机是指能够综合处理多种媒体信息（包括文本、图形、图像、音频、视频等）的计算机系统。"},
+            {question:"在计算机系统中，指挥、协调计算机工作的是____",options:["A、显示器","B、CPU","C、内存","D、打印机"],answer:1,explanation:"CPU（中央处理器）是计算机的核心部件，负责执行指令、指挥和协调计算机各硬件部件的工作。"},
+            {question:"下列关于系统软件的叙述中，正确的是____",options:["A、系统软件与具体应用领域无关","B、系统软件与具体硬件逻辑功能无关","C、系统软件是在应用软件基础上开发的","D、系统软件并不是具体提供人机界面"],answer:0,explanation:"系统软件（如操作系统）是管理计算机硬件资源、为应用软件提供运行环境的软件，它与特定的应用领域无关。选项B错误，系统软件与硬件密切相关；C错误，系统软件是应用软件的基础；D错误，系统软件提供基本的人机界面。"},
+            {question:"大数据的特点不包括____",options:["A、大体量","B、多种类","C、一致性","D、高速度"],answer:2,explanation:"大数据的典型特征是4V：Volume（大体量）、Velocity（高速度）、Variety（多样性）、Value（价值密度低）。数据的不一致性和易变性是大数据的挑战之一，因此'一致性'不是大数据的特点。"},
+            {question:"云计算服务的部署模式不包含____",options:["A、专业云","B、公有云","C、私有云","D、混合云"],answer:0,explanation:"云计算的标准部署模式包括公有云、私有云、混合云和社区云。'专业云'不是标准的云计算部署模式术语。"},
+            {question:"计算机的算法能够像人一样，从数据中找到信息，从而学习一些规律，这称为____",options:["A、数据处理","B、自动控制","C、计算机辅助系统","D、机器学习"],answer:3,explanation:"机器学习是人工智能的一个分支，指使计算机通过数据和算法自动学习规律，并做出预测或决策的技术。"},
+            {question:"机器人中的皮肤采用的是____",options:["A、气体传感器","B、味觉传感器","C、光电传感器","D、温度传感器"],answer:3,explanation:"机器人皮肤通常采用多种传感器模拟人类感知功能，其中温度传感器用于感知环境温度变化，是常见的传感器类型之一。"},
+            {question:"智能合约是指____",options:["A、一份真有法律效力的合同","B、一种自动执行合同条款的计算机协议","C、一种用于数字货币交易的软件","D、一种保护用户隐私的工具"],answer:1,explanation:"智能合约是运行在区块链上的计算机协议，能够自动执行、验证或协商合同条款，无需第三方中介。"},
+            {question:"以下关于汇编语言的描述中，错误的是____",options:["A、汇编语言使用的是指令助记符","B、汇编程序是一种不依赖于机器的语言","C、汇编语言是一种低级语言","D、汇编语言不再使用难以记忆的二进制代码"],answer:1,explanation:"汇编语言是一种依赖于特定机器架构的低级语言，与机器语言密切相关。选项B说'不依赖于机器'是错误的描述。"},
+            {question:"未经授权通过计算机网络下载别人发表的文章作为自己毕业论文是一种____",options:["A、不道德但也不违法的行为","B、不道德且违法的行为","C、正当的竞争行为","D、网络社会中的正常行为"],answer:1,explanation:"未经授权使用他人作品属于侵犯著作权行为，既违反学术道德规范，也违反《著作权法》等相关法律法规，属于学术不端行为。"}
+        ];
+
+        // 题库5（第五套题库）
+        var questionBank5 = [
+            {question:"防火墙软件一般用在____",options:["A、工作站与工作站之间","B、服务器与服务器之间","C、工作站与服务器之间","D、网络与网络之间"],answer:3,explanation:"防火墙的核心作用是隔离不同网络（如内网与外网），防范网络入侵"},
+            {question:"在计算机网络术语中，WAN表示____",options:["A、局域网","B、广域网","C、有线网","D、无线网"],answer:1,explanation:"WAN是Wide Area Network的缩写，即广域网"},
+            {question:"下列特点中，属于计算机网络主要特点的是____",options:["A、运算速度快","B、计算精度高","C、能够实现数据通信","D、内存容量大"],answer:2,explanation:"数据通信是计算机网络的核心功能，也是其主要特点"},
+            {question:"在Excel中，当工作表中的数据发生变化时，基于工作表中的数据建立的图表____",options:["A、会自动更新","B、不会更新","C、输入命令才会更新","D、需重新设置数据源区域才会更新"],answer:0,explanation:"Excel中图表与数据源是联动关系，数据源数据变化时，图表会自动同步更新"},
+            {question:"____是幻灯片层次结构中的顶层幻灯片，用于存储有关演示文稿的主题和幻灯片版式的信息，包括背景、颜色、字体、效果、占位符大小和位置",options:["A、版式","B、幻灯片母版","C、幻灯片放映","D、超链接"],answer:1,explanation:"幻灯片母版是演示文稿的顶层模板，用于统一设置所有幻灯片的版式、样式"},
+            {question:"在Excel中，图表的类型有多种，柱形图反映的是____",options:["A、显示一种趋势","B、用于一个或多个数据系列中的值的比较","C、着重部分和整体间相对大小关系","D、数据之间的因果对应关系"],answer:1,explanation:"柱形图的核心作用是对比不同数据系列的数值大小"},
+            {question:"在Word中，把一页分成两页，正确的操作是____",options:["A、插入页码","B、插入分页符","C、插入符号","D、插入形状"],answer:1,explanation:"分页符可强制在指定位置将文档分页，实现一页分两页的效果"},
+            {question:"Word给选定的段落、文字、表、单元格添加的背景称为____",options:["A、图文框","B、底纹","C、表格","D、边框"],answer:1,explanation:"底纹是为文档元素添加的背景颜色/图案"},
+            {question:"在Windows中，回收站是____",options:["A、内存中的一块区域","B、硬盘中的特殊文件夹","C、优盘上的文件夹","D、高速缓存中的一块区域"],answer:1,explanation:"回收站是Windows在硬盘中创建的特殊文件夹，用于暂存被删除的文件"},
+            {question:"关于收发电子邮件，以下叙述正确的是____",options:["A、必须在固定的计算机上收/发邮件","B、向对方发送邮件时，不要求对方开机","C、一次只能发给一个接收者","D、发送邮件无需填写对方邮件地址"],answer:1,explanation:"电子邮件通过邮件服务器存储转发，发送时对方计算机无需开机"},
+            {question:"下面不属于计算机信息安全要解决的问题是____",options:["A、安全法规的建立","B、要保证操作人员人身安全","C、安全技术","D、制定安全管理制度"],answer:1,explanation:"计算机信息安全聚焦于数据、系统、网络的安全防护，操作人员人身安全属于安全生产范畴"},
+            {question:"在体育测试中规定男生跑1000米，女生跑800米，解决这个问题采用结构化程序设计三种基本控制结构中____",options:["A、顺序结构","B、选择结构","C、循环结构","D、网状结构"],answer:1,explanation:"该问题需根据性别条件选择不同跑步距离，属于选择结构（分支结构）"},
+            {question:"区块链作为一种分布式账本技术，首先需要解决的是____",options:["A、效率问题","B、安全问题","C、成本问题","D、协作问题"],answer:1,explanation:"区块链的核心是去中心化且数据不可篡改，安全问题是其作为分布式账本技术首先要解决的核心问题"},
+            {question:"物联网是在____基础上延伸和扩展的网络",options:["A、互联网","B、设备","C、计算机","D、系统"],answer:0,explanation:"物联网（IoT）是在互联网的基础上，将物与物、物与人连接的网络"},
+            {question:"人工智能的目的是让机器能够____，以实现某些脑力劳动的机械化",options:["A、具有完全的智能","B、和人脑一样考虑问题","C、完全代替人","D、模拟、延伸和扩展人的智能"],answer:3,explanation:"人工智能的目标是模拟、延伸和扩展人的智能"},
+            {question:"中国云计算实践元年是____",options:["A、2006","B、2010","C、2012","D、2018"],answer:2,explanation:"2012年被业内称为中国云计算实践元年"},
+            {question:"以下关于大数据的说法，错误的是____",options:["A、大数据的英文名称是large data","B、大数据是一种思维方式","C、大数据不仅仅是讲数据的体量","D、大数据会带来机器智慧"],answer:0,explanation:"大数据的标准英文表述是Big Data，而非large data"},
+            {question:"下列软件中，属于系统软件的是____",options:["A、教务系统","B、Windows 10","C、Office 2016","D、学生管理信息系统"],answer:1,explanation:"Windows 10作为操作系统属于系统软件"},
+            {question:"下述有关液晶与CRT显示器的比较中，属于液晶显示器特点的是____",options:["A、功耗高","B、辐射大","C、厚度薄","D、画面抖动厉害"],answer:2,explanation:"液晶显示器（LCD）的核心特点是厚度薄、功耗低、辐射小、画面无抖动"},
+            {question:"在计算机市场上，用户可挑选来自不同厂家生产的组件来组装成一台完整的计算机，这体现了计算机组件具有____",options:["A、唯一性","B、专用性","C、兼容性","D、差异性"],answer:2,explanation:"不同厂家的计算机组件能相互搭配组装，体现了组件的兼容性"}
+        ];
+
+        var currentQuestion = null;
+        var selectedAnswer = -1;
+        var correctCount = 0;
+        var wrongCount = 0;
+        var mistakeQuestions = [];
+        var currentQuestions = [];
+        var currentIndex = 0;
+        var currentMode = 'home';
+        var examTimer = null;
+        var examTimeLeft = 900;
+        var examStartTime = null;
+        var examModeQuestions = [];
+        var currentBank = 1;
+
+        function getCurrentBank() {
+            if (currentBank === 1) return questionBank1;
+            if (currentBank === 2) return questionBank2;
+            if (currentBank === 3) return questionBank3;
+            if (currentBank === 4) return questionBank4;
+            if (currentBank === 5) return questionBank5;
+            return questionBank6;
+        }
+
+        document.addEventListener('DOMContentLoaded',function(){loadMistakes();loadSettings();loadBankSelection();updateHomeStats();});
+
+        function loadBankSelection() {
+            var savedBank = localStorage.getItem('c1_bank');
+            if(savedBank) {
+                currentBank = parseInt(savedBank);
+                updateBankSelectionUI();
+            }
+        }
+
+        function selectBank(bankNum) {
+            currentBank = bankNum;
+            localStorage.setItem('c1_bank', bankNum);
+            updateBankSelectionUI();
+            updateHomeStats();
+        }
+
+        function updateBankSelectionUI() {
+            document.getElementById('bank1').classList.toggle('selected', currentBank === 1);
+            document.getElementById('bank2').classList.toggle('selected', currentBank === 2);
+            document.getElementById('bank3').classList.toggle('selected', currentBank === 3);
+            document.getElementById('bank4').classList.toggle('selected', currentBank === 4);
+            document.getElementById('bank5').classList.toggle('selected', currentBank === 5);
+            document.getElementById('bank6').classList.toggle('selected', currentBank === 6);
+        }
+
+        function updateHomeStats(){document.getElementById('practiceCount').textContent=getCurrentBank().length+'题';document.getElementById('mistakeCount').textContent='错题本：'+mistakeQuestions.length+'题';var m=document.getElementById('mistakeCard');if(mistakeQuestions.length===0){m.classList.add('disabled')}else{m.classList.remove('disabled')}}
+
+        function startPractice(){currentMode='practice';var qc=parseInt(document.getElementById('questionCount').value)||10;document.getElementById('modeSelection').style.display='none';document.getElementById('settingsPanel').style.display='none';document.getElementById('bankSelector').style.display='none';document.getElementById('headerDesc').textContent='自由练习模式';document.getElementById('exitBtn').classList.add('active');currentQuestions=shuffleArray(getCurrentBank()).slice(0,qc);currentIndex=0;correctCount=0;wrongCount=0;selectedAnswer=-1;document.getElementById('quizContainer').style.display='block';document.getElementById('mistakeNotice').style.display='none';document.getElementById('restartBtn').style.display='none';showQuestion()}
+
+        function shuffleArray(a){var n=a.slice();for(var i=n.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=n[i];n[i]=n[j];n[j]=t}return n}
+
+        function startMistakePractice(){if(mistakeQuestions.length===0){alert('错题本是空的，请先进行练习并积累错题！');return}currentMode='mistake';document.getElementById('modeSelection').style.display='none';document.getElementById('settingsPanel').style.display='none';document.getElementById('bankSelector').style.display='none';document.getElementById('headerDesc').textContent='错题消灭模式';document.getElementById('exitBtn').classList.add('active');currentQuestions=shuffleArray(mistakeQuestions);currentIndex=0;correctCount=0;wrongCount=0;selectedAnswer=-1;document.getElementById('quizContainer').style.display='block';document.getElementById('mistakeNotice').style.display='flex';document.getElementById('restartBtn').style.display='none';showQuestion()}
+
+        function startExam(){if(currentMode==='exam'&&examTimer){if(!confirm('考试正在进行中，确定要重新开始吗？')){return}stopExamTimer()}currentMode='exam';document.getElementById('modeSelection').style.display='none';document.getElementById('settingsPanel').style.display='none';document.getElementById('bankSelector').style.display='none';document.getElementById('headerDesc').textContent='模拟考试模式';document.getElementById('exitBtn').classList.add('active');document.getElementById('timerContainer').classList.add('active','exam-mode');var bankData = getCurrentBank();var examCount = Math.min(20, bankData.length);examModeQuestions=shuffleArray(bankData).slice(0,examCount);currentQuestions=examModeQuestions;currentIndex=0;correctCount=0;wrongCount=0;selectedAnswer=-1;examTimeLeft=900;examStartTime=Date.now();updateTimerDisplay();startExamTimer();document.getElementById('quizContainer').style.display='block';document.getElementById('mistakeNotice').style.display='none';document.getElementById('restartBtn').style.display='none';showQuestion()}
+
+        function startExamTimer(){examTimer=setInterval(function(){examTimeLeft--;updateTimerDisplay();if(examTimeLeft<=0){finishExam()}},1000)}
+
+        function stopExamTimer(){if(examTimer){clearInterval(examTimer);examTimer=null}}
+
+        function updateTimerDisplay(){var m=Math.floor(examTimeLeft/60);var s=examTimeLeft%60;document.getElementById('timerDisplay').textContent=m.toString().padStart(2,'0')+':'+s.toString().padStart(2,'0');var tc=document.getElementById('timerContainer');if(examTimeLeft<180){tc.classList.add('warning')}else{tc.classList.remove('warning')}}
+
+        function finishExam(){stopExamTimer();var tu=Math.floor((Date.now()-examStartTime)/1000);var mu=Math.floor(tu/60);var su=tu%60;var sc=correctCount;var isPass=sc>=12;document.getElementById('quizContainer').style.display='none';document.getElementById('timerContainer').classList.remove('active','exam-mode','warning');document.getElementById('examResult').classList.add('active');var se=document.getElementById('examScore');se.textContent=sc+'/'+currentQuestions.length;se.className='exam-score '+(isPass?'pass':'fail');var te=document.getElementById('examResultTitle');te.textContent=isPass?'考试合格':'考试不合格';te.className='exam-result-title '+(isPass?'pass':'fail');document.getElementById('examResultSubtitle').textContent=isPass?'恭喜你通过模拟考试！继续保持！':'距离合格还差 '+(12-sc)+' 题，继续加油！';document.getElementById('examCorrect').textContent=sc;document.getElementById('examWrong').textContent=currentQuestions.length-sc;document.getElementById('examTime').textContent=mu+':'+su.toString().padStart(2,'0')}
+
+        function exitToHome(){if(currentMode==='exam'){if(!confirm('考试正在进行中，退出将不保存成绩，确定要退出吗？')){return}stopExamTimer()}currentMode='home';document.getElementById('quizContainer').style.display='none';document.getElementById('examResult').classList.remove('active');document.getElementById('timerContainer').classList.remove('active','exam-mode','warning');document.getElementById('exitBtn').classList.remove('active');document.getElementById('modeSelection').style.display='grid';document.getElementById('settingsPanel').style.display='block';document.getElementById('bankSelector').style.display='block';document.getElementById('headerDesc').textContent='选择题库和模式开始练习，祝你考试顺利！';loadMistakes();updateHomeStats()}
+
+        function showQuestion(){if(currentIndex>=currentQuestions.length){if(currentMode==='exam'){finishExam();return}else{document.getElementById('questionNumber').textContent='练习完成！';var p=currentQuestions.length>0?Math.round(correctCount/currentQuestions.length*100):0;document.getElementById('questionText').textContent='恭喜你完成了所有题目！正确率：'+p+'%';document.getElementById('optionsContainer').innerHTML='';document.getElementById('feedbackContainer').style.display='none';document.getElementById('submitBtn').style.display='none';document.getElementById('nextBtn').style.display='none';document.getElementById('restartBtn').style.display='block';return}}currentQuestion=currentQuestions[currentIndex];selectedAnswer=-1;document.getElementById('questionNumber').textContent='第 '+(currentIndex+1)+' 题 / 共 '+currentQuestions.length+' 题';document.getElementById('questionText').textContent=currentQuestion.question;var oc=document.getElementById('optionsContainer');oc.innerHTML='';for(var i=0;i<currentQuestion.options.length;i++)(function(idx){var b=document.createElement('button');b.className='option-btn';b.textContent=currentQuestion.options[idx];b.onclick=function(){selectOption(idx)};oc.appendChild(b)})(i);document.getElementById('feedbackContainer').style.display='none';document.getElementById('feedbackContainer').className='feedback-container';document.getElementById('submitBtn').style.display='block';document.getElementById('nextBtn').style.display='none';updateProgress()}
+
+        function selectOption(idx){if(document.getElementById('feedbackContainer').style.display==='block'){return}selectedAnswer=idx;var bs=document.querySelectorAll('.option-btn');for(var i=0;i<bs.length;i++){bs[i].classList.remove('selected');if(i===idx){bs[i].classList.add('selected')}}var autoSubmit=document.getElementById('autoSubmit').checked;if(autoSubmit){submitAnswer()}}
+
+        function submitAnswer(){if(selectedAnswer===-1){alert('请先选择一个答案！');return}var se=document.getElementById('showExplanation').checked;var ar=document.getElementById('autoRecord').checked;var an=document.getElementById('autoNext').checked;var ic=selectedAnswer===currentQuestion.answer;var bs=document.querySelectorAll('.option-btn');for(var i=0;i<bs.length;i++){bs[i].classList.add('disabled');if(i===currentQuestion.answer){bs[i].classList.add('correct')}else if(i===selectedAnswer&&!ic){bs[i].classList.add('wrong')}}if(ic){correctCount++;if(currentMode==='mistake'){removeFromMistakes(currentQuestion)}}else{wrongCount++;if(ar){addMistake(currentQuestion)}}var fc=document.getElementById('feedbackContainer');var ft=document.getElementById('feedbackTitle');var ex=document.getElementById('explanation');fc.style.display='block';if(ic){fc.className='feedback-container correct';ft.textContent='回答正确！'}else{fc.className='feedback-container wrong';ft.textContent='回答错误！'}if(se){ex.textContent='解析：'+currentQuestion.explanation}else{ex.textContent=''}if(currentMode==='exam'){document.getElementById('submitBtn').style.display='none';document.getElementById('nextBtn').style.display='none';setTimeout(function(){currentIndex++;showQuestion()},1000)}else{if(an&&ic){document.getElementById('submitBtn').style.display='none';document.getElementById('nextBtn').style.display='none';setTimeout(function(){currentIndex++;showQuestion()},1000)}else{document.getElementById('submitBtn').style.display='none';document.getElementById('nextBtn').style.display='block'}}}
+
+        function nextQuestion(){currentIndex++;showQuestion()}
+
+        function restartQuiz(){if(currentMode==='practice'){startPractice()}else if(currentMode==='mistake'){startMistakePractice()}else if(currentMode==='exam'){startExam()}document.getElementById('feedbackContainer').style.display='none'}
+
+        function updateProgress(){var pr=currentQuestions.length>0?(currentIndex/currentQuestions.length)*100:0;document.getElementById('progressFill').style.width=pr+'%';document.getElementById('progressText').textContent='进度：'+Math.round(pr)+'%'}
+
+        function addMistake(q){var ex=false;for(var i=0;i<mistakeQuestions.length;i++){if(mistakeQuestions[i].question===q.question){ex=true;break}}if(!ex){mistakeQuestions.push(q);saveMistakes()}}
+
+        function removeFromMistakes(q){var nm=[];for(var i=0;i<mistakeQuestions.length;i++){if(mistakeQuestions[i].question!==q.question){nm.push(mistakeQuestions[i])}}mistakeQuestions=nm;saveMistakes();updateHomeStats()}
+
+        function deleteMistake(idx){mistakeQuestions.splice(idx,1);saveMistakes();renderMistakes();updateHomeStats()}
+
+        function reviewMistake(idx){currentQuestion=mistakeQuestions[idx];currentIndex=currentQuestions.length;selectedAnswer=-1;document.getElementById('questionNumber').textContent='错题复习 第 '+(idx+1)+' 题 / 共 '+mistakeQuestions.length+' 题';document.getElementById('questionText').textContent=currentQuestion.question;var oc=document.getElementById('optionsContainer');oc.innerHTML='';for(var i=0;i<currentQuestion.options.length;i++)(function(idxx){var b=document.createElement('button');b.className='option-btn';b.textContent=currentQuestion.options[idxx];b.onclick=function(){selectOption(idxx)};oc.appendChild(b)})(i);document.getElementById('feedbackContainer').style.display='none';document.getElementById('submitBtn').style.display='block';document.getElementById('nextBtn').style.display='none'}
+
+        function renderMistakes(){var c=document.getElementById('mistakesList');if(mistakeQuestions.length===0){c.innerHTML='<div class="empty-state"><div class="empty-state-icon">📝</div><p>错题本是空的，继续加油！</p><p>答错的题目会自动加入这里</p></div>';return}c.innerHTML='';for(var i=0;i<mistakeQuestions.length;i++){var q=mistakeQuestions[i];var it=document.createElement('div');it.className='mistake-item fade-in';it.innerHTML='<div class="mistake-question">'+(i+1)+'. '+q.question+'</div><div class="mistake-answer">正确答案：'+q.options[q.answer]+'</div><div class="mistake-explanation">'+q.explanation+'</div><div class="mistake-actions"><button class="mistake-btn review-btn" onclick="reviewMistake('+i+')">重新练习</button><button class="mistake-btn delete-btn" onclick="deleteMistake('+i+')">删除</button></div>';c.appendChild(it)}}
+
+        function saveMistakes(){localStorage.setItem('c1_mistakes',JSON.stringify(mistakeQuestions))}
+
+        function loadMistakes(){var s=localStorage.getItem('c1_mistakes');if(s){mistakeQuestions=JSON.parse(s)}}
+
+        function saveSettings(){var st={qc:document.getElementById('questionCount').value,se:document.getElementById('showExplanation').checked,ar:document.getElementById('autoRecord').checked,as:document.getElementById('autoSubmit').checked,an:document.getElementById('autoNext').checked};localStorage.setItem('c1_settings',JSON.stringify(st));alert('设置已保存！')}
+
+        function loadSettings(){var s=localStorage.getItem('c1_settings');if(s){var st=JSON.parse(s);document.getElementById('questionCount').value=st.qc||10;document.getElementById('showExplanation').checked=st.se!==false;document.getElementById('autoRecord').checked=st.ar!==false;document.getElementById('autoSubmit').checked=st.as!==false;document.getElementById('autoNext').checked=st.an!==false}}
+    </script>
+</body>
+</html>
